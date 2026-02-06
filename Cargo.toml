@@ -9,4 +9,4 @@ arrow = "57.2.0"
 chrono = { version = "0.4.43", features = ["std"] }
 clap = { version = "4.5.57", features = ["derive"] }
 parquet = { version = "57.2.0", features = ["arrow", "zstd"] }
-quick-xml = "0.39.0"
+quick-xml = { version = "0.39.0", features = ["encoding"] }
