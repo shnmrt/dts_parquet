@@ -46,7 +46,7 @@ fn main() -> Result<()> {
 
 /// Reads XML, parses mnemonicList + numeric data rows, writes Parquet with ONLY curve columns.
 /// Filename:
-/// {wellname}_{single|double}_{start}_{end}_{acq}.parquet
+/// {wellname}_{single|multi}_{start}_{end}_{acq}.parquet
 fn xml_log_to_parquet(xml_path: &Path, wellname_from_cli: &str, out_dir: &Path) -> Result<PathBuf> {
     let file = File::open(xml_path).with_context(|| format!("open {:?}", xml_path))?;
     let mut reader = Reader::from_reader(BufReader::new(file));
@@ -147,8 +147,8 @@ fn xml_log_to_parquet(xml_path: &Path, wellname_from_cli: &str, out_dir: &Path) 
     let is_double_ended = is_double_ended.context("missing <customData><isDoubleEnded>")?;
 
     let mode = match is_double_ended.trim() {
-        "1" => "double",
-        "0" => "single",
+        "1" => "MM", //stands for multi mode
+        "0" => "SM", //stands for single mode
         other => bail!("Unexpected isDoubleEnded value: {other} (expected 0 or 1)"),
     };
 
