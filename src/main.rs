@@ -32,6 +32,10 @@ struct Cli {
     #[arg(short, long)]
     well: String,
 
+    /// MultiMode vs SingleMode measurement based on the interrogator
+    #[arg(short, long)]
+    rec_mode: String,
+
     /// Output directory (default: current directory)
     #[arg(short, long, default_value = ".")]
     out_dir: PathBuf,
@@ -39,7 +43,7 @@ struct Cli {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let out_path = xml_log_to_parquet(&cli.input, &cli.well, &cli.out_dir)?;
+    let out_path = xml_log_to_parquet(&cli.input, &cli.well, &cli.rec_mode, &cli.out_dir)?;
     println!("{}", out_path.display());
     Ok(())
 }
@@ -47,7 +51,12 @@ fn main() -> Result<()> {
 /// Reads XML, parses mnemonicList + numeric data rows, writes Parquet with ONLY curve columns.
 /// Filename:
 /// {wellname}_{single|multi}_{start}_{end}_{acq}.parquet
-fn xml_log_to_parquet(xml_path: &Path, wellname_from_cli: &str, out_dir: &Path) -> Result<PathBuf> {
+fn xml_log_to_parquet(
+    xml_path: &Path,
+    wellname_from_cli: &str,
+    rec_mode: &str,
+    out_dir: &Path,
+) -> Result<PathBuf> {
     let file = File::open(xml_path).with_context(|| format!("open {:?}", xml_path))?;
     let mut reader = Reader::from_reader(BufReader::new(file));
     reader.config_mut().trim_text(true);
@@ -146,9 +155,9 @@ fn xml_log_to_parquet(xml_path: &Path, wellname_from_cli: &str, out_dir: &Path) 
     let acquisition_time = acquisition_time.context("missing <customData><acquisitionTime>")?;
     let is_double_ended = is_double_ended.context("missing <customData><isDoubleEnded>")?;
 
-    let mode = match is_double_ended.trim() {
-        "1" => "MM", //stands for multi mode
-        "0" => "SM", //stands for single mode
+    let end_mode = match is_double_ended.trim() {
+        "1" => "DE", //stands for double ended
+        "0" => "SE", //stands for single ended
         other => bail!("Unexpected isDoubleEnded value: {other} (expected 0 or 1)"),
     };
 
@@ -226,9 +235,10 @@ fn xml_log_to_parquet(xml_path: &Path, wellname_from_cli: &str, out_dir: &Path) 
     let acq_safe = acq_f;
 
     let filename = format!(
-        "{}_{}_{}_{}_{}sec.parquet",
+        "{}_{}_{}_{}_{}_{}sec.parquet",
         sanitize_token(wellname_from_cli),
-        mode,
+        rec_mode,
+        end_mode,
         start_safe,
         end_safe,
         acq_safe
