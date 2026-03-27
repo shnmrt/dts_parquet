@@ -235,7 +235,7 @@ fn xml_log_to_parquet(
     let acq_safe = acq_f;
 
     let filename = format!(
-        "{}_{}_{}_{}_{}_{}sec.parquet",
+        "{}_{}_{}_Silixa_{}_{}_{}sec.parquet",
         sanitize_token(wellname_from_cli),
         rec_mode,
         end_mode,
